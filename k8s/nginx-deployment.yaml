@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-frontend
+  namespace: gqz4gf
+  labels:
+    app: nginx-frontend
+    app.kubernetes.io/instance: webapp
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: nginx-frontend}
+  template:
+    metadata:
+      labels: {app: nginx-frontend}
+      annotations:
+        checksum/config: ab03c85ac091e8878aebd3417ffb03c2e3e9d4c6e6c554cbccb65cfea81fc731
+    spec:
+      terminationGracePeriodSeconds: 70
+
+      containers:
+        - name: nginx-frontend
+          image: "nginx:1.28.0-alpine"
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+
+          ports:
+            - {name: http, containerPort: 80}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: {path: /nginx-health, port: http}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/conf.d/default.conf, subPath: nginx.conf, readOnly: true}
+            - {name: config, mountPath: /usr/share/nginx/html/index.html, subPath: index.html, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: nginx-config}

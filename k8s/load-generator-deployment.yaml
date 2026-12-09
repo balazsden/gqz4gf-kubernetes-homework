@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-load-generator
+  namespace: gqz4gf
+  labels:
+    app: python-load-generator
+    app.kubernetes.io/instance: webapp
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: python-load-generator}
+  template:
+    metadata:
+      labels: {app: python-load-generator}
+      annotations:
+        checksum/config: 2849816018a662b8d015e37d2f945063b37306dd26d011432391a4b22407de6c
+    spec:
+      terminationGracePeriodSeconds: 70
+      containers:
+        - name: python-load-generator
+          image: "ghcr.io/balazsden/gqz4gf-python-homework:1.0"
+          imagePullPolicy: IfNotPresent
+          resources:
+            limits:
+              cpu: 200m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+
+          env:
+            - {name: APP_MODE, value: load-generator}
+          envFrom:
+            - configMapRef: {name: load-generator-config}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

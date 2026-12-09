@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: gqz4gf
+data:
+  nginx.conf: |
+    server {
+        listen 80;
+        server_name _;
+        root /usr/share/nginx/html;
+        index index.html;
+        resolver kube-dns.kube-system.svc.cluster.local valid=5s ipv6=off;
+        set $backend "http://python-backend.gqz4gf.svc.cluster.local:5087";
+        location / { try_files $uri $uri/ =404; }
+        # Kubernetes Service DNS; never a Pod IP.
+        location /api/ {
+            proxy_pass $backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_read_timeout 90s;
+        }
+        location = /health {
+            proxy_pass $backend;
+            proxy_read_timeout 10s;
+        }
+        location = /nginx-health { access_log off; return 200 "ok\n"; }
+    }
+
+  index.html: |
+    <!doctype html>
+    <html lang="hu">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Kubernetes labor – GQZ4GF</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 24px 16px; background: #f5f5f5; color: #222; font: 16px/1.5 system-ui, sans-serif; }
+        main { max-width: 760px; margin: auto; padding: 24px; background: white; border: 1px solid #ddd; }
+        h1 { margin: 0 0 8px; font-size: 28px; }
+        h2 { margin: 0 0 10px; font-size: 19px; }
+        header p { margin: 0; }
+        section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ddd; }
+        button, input { font: inherit; padding: 5px 10px; }
+        button { border: 1px solid #999; border-radius: 2px; background: #eee; color: #222; cursor: pointer; }
+        button:disabled { opacity: .6; cursor: wait; }
+        input { width: 72px; margin: 0 8px 8px 0; border: 1px solid #999; }
+        label { display: inline-block; margin-right: 8px; }
+        #status { margin: 0 0 8px; font-size: 14px; }
+        pre { min-height: 130px; margin: 0; padding: 12px; border: 1px solid #ccc; background: #f3f3f3; font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+        footer { margin-top: 20px; padding-top: 12px; border-top: 1px solid #ddd; font-size: 14px; }
+      </style>
+    </head>
+    <body>
+    <main>
+      <header>
+        <h1>Kubernetes labor</h1>
+        <p>Neptun-kód: <strong>GQZ4GF</strong></p>
+      </header>
+      <section>
+        <h2>Üzenet</h2>
+        <button data-path="/api/message">Üzenet lekérése</button>
+      </section>
+      <section>
+        <h2>Backend példány</h2>
+        <button data-path="/api/info">Backend adatai</button>
+      </section>
+      <section>
+        <h2>CPU-számítás</h2>
+        <label for="seconds">Időtartam (másodperc):</label>
+        <input id="seconds" type="number" min="0" max="15" value="1">
+        <button data-path="/api/compute">Számítás indítása</button>
+      </section>
+      <section id="response">
+        <h2>API-válasz</h2>
+        <p id="status" role="status">Kérésre vár</p>
+        <pre id="result" aria-live="polite">Válassz egy műveletet a fenti gombokkal.</pre>
+      </section>
+      <footer>
+        Konfiguráció: <span id="revision">ConfigMap v1</span> · <a href="/health">Állapotellenőrzés (/health)</a>
+      </footer>
+    </main>
+    <script>
+    document.querySelectorAll('button[data-path]').forEach(button => button.addEventListener('click', async () => {
+      button.disabled = true;
+      const start = performance.now();
+      document.querySelector('#status').textContent = 'Folyamatban…';
+      try {
+        let path = button.dataset.path;
+        if (path === '/api/compute') path += '?seconds=' + encodeURIComponent(document.querySelector('#seconds').value);
+        const response = await fetch(path, { cache: 'no-store' });
+        const body = await response.json();
+        document.querySelector('#result').textContent = JSON.stringify(body, null, 2);
+        document.querySelector('#status').textContent = `HTTP ${response.status} · ${Math.round(performance.now() - start)} ms`;
+      } catch (error) {
+        document.querySelector('#result').textContent = String(error);
+        document.querySelector('#status').textContent = 'Kapcsolati hiba';
+      } finally {
+        button.disabled = false;
+      }
+    }));
+    </script>
+    </body>
+    </html>

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.env
+.env.*
+*.pem
+*.key
+kubeconfig
+
+*.tgz
+.DS_Store

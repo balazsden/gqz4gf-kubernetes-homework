@@ -1,0 +1,6 @@
+loadGenerator:
+  replicas: 1
+  config:
+    requestInterval: 3
+    computeDuration: 0.5
+    concurrentRequests: 2

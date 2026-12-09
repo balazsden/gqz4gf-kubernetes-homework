@@ -1,0 +1,5 @@
+python:
+  image:
+    tag: "1.0"
+nginx:
+  htmlRevision: "ConfigMap v1"

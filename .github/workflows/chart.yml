@@ -1,0 +1,23 @@
+name: Validate Helm chart
+on:
+  push:
+    branches: [main]
+    paths: ['helm/**', 'k8s/**', 'experiments/**', 'deploy.sh', '.github/workflows/chart.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - name: Validate scripts and Helm configurations
+        run: |
+          bash -n deploy.sh
+          helm lint ./helm/webapp
+          helm template webapp ./helm/webapp --namespace gqz4gf > /tmp/default.yaml
+          helm template webapp ./helm/webapp --namespace gqz4gf -f experiments/initial.yaml -f experiments/low.yaml > /tmp/initial.yaml
+          helm template webapp ./helm/webapp --namespace gqz4gf -f experiments/high.yaml > /tmp/high.yaml

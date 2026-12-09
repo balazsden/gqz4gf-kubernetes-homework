@@ -1,0 +1,7 @@
+apiVersion: v2
+name: gqz4gfHW
+description: Two-tier cloud native homework for GQZ4GF
+type: application
+version: 1.0.0
+appVersion: "2.0"
+kubeVersion: ">=1.23.0-0"

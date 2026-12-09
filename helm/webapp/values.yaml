@@ -1,0 +1,37 @@
+clusterDomain: cluster.local
+python:
+  image:
+    repository: ghcr.io/balazsden/gqz4gf-python-homework
+    tag: "2.0"
+    pullPolicy: IfNotPresent
+  replicas: 2
+  servicePort: 5087
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  imagePullSecrets: []
+hpa:
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 50
+  scaleDownStabilizationSeconds: 300
+nginx:
+  dnsResolver: kube-dns.kube-system.svc.cluster.local
+  image: nginx:1.28.0-alpine
+  replicas: 1
+  htmlRevision: "ConfigMap v2 - frissites igazolva"
+  service:
+    type: NodePort
+    nodePort: 31847
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 250m, memory: 128Mi}
+loadGenerator:
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 128Mi}
+  config:
+    requestInterval: 1
+    computeDuration: 5
+    concurrentRequests: 3
